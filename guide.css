@@ -73,3 +73,10 @@
   }
   #guideInput { font-size: 16px; } /* avoids iOS zoom on focus */
 }
+/* live voice conversation */
+#guidePanel .g-talkrow{display:flex;justify-content:center;padding:10px 0 4px}
+#guidePanel .g-talk{width:100%;min-height:56px;border-radius:28px;border:1px solid rgba(255,215,140,.55);background:radial-gradient(circle at 50% 30%,rgba(255,210,120,.28),rgba(40,30,60,.85));color:#fff3d6;font-size:17px;font-weight:600;letter-spacing:.02em;cursor:pointer}
+#guidePanel .g-talk.live{background:radial-gradient(circle at 50% 30%,rgba(255,120,90,.45),rgba(60,20,30,.9));border-color:rgba(255,140,110,.8);animation:gPulse 1.6s ease-in-out infinite}
+#guidePanel .g-talk:disabled{opacity:.5;cursor:not-allowed}
+#guidePanel .g-voice{font-size:12.5px;opacity:.9}
+@keyframes gPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,140,110,.45)}50%{box-shadow:0 0 0 8px rgba(255,140,110,0)}}
