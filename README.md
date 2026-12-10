@@ -1,5 +1,9 @@
 # Kālacakra Maṇḍala Palace — interactive 3D
 
+## Guide (chat button, top right)
+
+`guide.js` + `guide.css` add a small round button in the top-right corner. It is collapsed on load and opens only on click (a docked 340 px panel on desktop; a bottom sheet at ≤700 px). It supports typed or spoken questions (browser speech recognition), optional read-aloud (off by default, with a stop button), source links under each answer, and "Show me" buttons that jump to the floor/field/shakti/stage/wind shift an answer mentions, only when clicked. Answers come from a separate Cloudflare Worker (`GUIDE_ENDPOINT` at the top of `guide.js`, pointing at the deployed Worker) that answers only from this site's own data. The Worker keeps the xAI key on the server; it is never in this repo. If the endpoint were empty, the button would say "Guide not connected yet". Tests: `test_guide.py` (needs the mock worker from the `kalachakra-guide-worker` folder).
+
 ## Deep links (v8)
 
 Shareable routes (single-page app on GitHub Pages):
