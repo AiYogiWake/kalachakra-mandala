@@ -1,8 +1,8 @@
 # Kālacakra Maṇḍala Palace — interactive 3D
 
-## Guide (chat button, top right)
+## Guide (voice guide, top right)
 
-`guide.js` + `guide.css` add a small round button in the top-right corner. It is collapsed on load and opens only on click (a docked 340 px panel on desktop; a bottom sheet at ≤700 px). It supports typed or spoken questions (browser speech recognition), optional read-aloud (off by default, with a stop button), source links under each answer, and "Show me" buttons that jump to the floor/field/shakti/stage/wind shift an answer mentions, only when clicked. Answers come from a separate Cloudflare Worker (`GUIDE_ENDPOINT` at the top of `guide.js`, pointing at the deployed Worker) that answers only from this site's own data. The Worker keeps the xAI key on the server; it is never in this repo. If the endpoint were empty, the button would say "Guide not connected yet". Tests: `test_guide.py` (needs the mock worker from the `kalachakra-guide-worker` folder).
+`guide.js` + `guide.css` add a small round button in the top-right corner, collapsed on load and opened only on click (a docked 340 px panel on desktop; a bottom sheet at ≤700 px). The big **Tap to talk** button starts a live two-way voice conversation: the Cloudflare Worker in `GUIDE_ENDPOINT` mints a short-lived xAI token at `POST /session`, and the browser streams the microphone to the xAI Voice Agent and plays its spoken replies, with a small live transcript. Speaking over the guide interrupts it; **Tap to end** closes the mic. If live voice is unavailable, it falls back to a hands-free loop (browser speech recognition → answer → spoken reply → listening again). Typing stays available below. The guide answers from this site and the highest yogic view (Kālacakra completion stage, Six Yogas, Bardo, Dzogchen) to help prepare for the dissolution of the elements and death. The xAI key stays on the Worker and is never in this repo. Tests: `test_guide.py`, `test_voice.py`.
 
 ## Deep links (v8)
 
