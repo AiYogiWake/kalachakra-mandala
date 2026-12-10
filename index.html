@@ -264,6 +264,7 @@
   }
 
 </style>
+<link rel="stylesheet" href="guide.css" />
 </head>
 <body class="wind">
 <canvas id="c"></canvas>
@@ -377,5 +378,6 @@
   try { await Promise.race([Promise.all([document.fonts.load("600 64px 'Tiro Devanagari Sanskrit'", 'लं'), document.fonts.load("500 34px Inter"), document.fonts.load("700 20px 'Noto Sans Devanagari'", 'लं'), document.fonts.load("600 20px 'Cormorant Garamond'")]), wait(3500)]); } catch (e) {}
   await import('./main.js');
 </script>
+<script src="guide.js" defer></script>
 </body>
 </html>
