@@ -203,6 +203,7 @@ function updateLabels(sc) {
     if (!l.parent) { if (++l.orphan > 2) { l.el.remove(); labels.splice(i, 1); } else if (l.shown) { l.el.style.display = 'none'; l.shown = false; } continue; }
     l.orphan = 0;
     let show = sceneOf(l) === sc && effVisible(l) && l.material.opacity > 0.03 && (l.opts.bija || state.labels);
+    if (show && l.opts.narrowHide && W <= 700) show = false;
     if (show) { l.getWorldPosition(_lv); const dist = _lv.distanceTo(camera.position); _lc.copy(_lv).project(camera);
       if (_lc.z > 1 || _lc.z < -1 || (!l.opts.bija && dist > l.maxDist)) show = false;
       else { l.sx = (_lc.x + 1) / 2 * W; l.sy = (1 - _lc.y) / 2 * H; l.dist = dist;
@@ -662,6 +663,7 @@ function guideHTML() {
    <div class="note small">${VOICE_NOTE}</div>`;
 }
 function showOverview() {
+  infoKind = 'other';
   state.selectedShakti = null; cascadeIdx = null;
   $('#info').innerHTML = `<h2>Kālacakra Maṇḍala Palace</h2>
   <div class="muted">Wheel of Time · a cube of time — 200 × 200 × 200 hasta (1 hasta ≈ 6 ft ≈ 1200 ft)</div>
@@ -674,6 +676,7 @@ function showOverview() {
   <div class="note"><b>About the associations.</b> The palace proportions, the floors, the six elemental disks, the Six Yogas dissolution signs, the five Buddha families, the eight Great-Bliss shaktis and the Aṣṭamātṛkā names follow commonly published descriptions of the Kālacakra system and Śākta tradition. The specific per-shakti bija syllables, Sanskrit descriptive names, ḍākinī / family / planet / nakshatra assignments, the matrika-to-field pairing and the emanation threads are an <b>artistic, interpretive mapping</b> made for this visualization — not quotations from any tantra or commentary.</div>`;
 }
 function showShakti(s) {
+  infoKind = 'other';
   const F = D.FIELDS[s.field], fam = D.FAMILIES[s.fam], pl = D.PLANETS[s.planet];
   const ch = shaktiChain(s.idx);
   $('#info').innerHTML = `<div class="muted">${F.name} field · shakti ${s.j + 1} of 8 · #${s.idx + 1}/64</div>
@@ -699,7 +702,7 @@ function showShakti(s) {
   document.querySelectorAll('.phases li').forEach((el) => el.onclick = () => { if (chain && chain.mode === 'shakti' && chain.src === s.idx) goPhase(+el.dataset.k, true); else { startChain(shaktiChain(s.idx), 'shakti', s.field, s.idx); goPhase(+el.dataset.k, true); } });
   $('#focusBtn').onclick = () => focusCurrent(); $('#clrBtn').onclick = () => { stopChain(); showOverview(); };
 }
-function showMisc(html) { state.selectedShakti = null; $('#info').innerHTML = html + `<button class="btn" id="backBtn">← Overview</button>`; $('#backBtn').onclick = showOverview; }
+function showMisc(html) { infoKind = 'other'; state.selectedShakti = null; $('#info').innerHTML = html + `<button class="btn" id="backBtn">← Overview</button>`; $('#backBtn').onclick = showOverview; }
 function selectField(fi) {
   state.field = fi; document.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', +c.dataset.fi === fi));
   if (fi === null) { showOverview(); return; }
@@ -803,7 +806,7 @@ function setMode(m) {
   else if (m === 'collapse') { collapseUI(); showCollapseInfo(); }
   else showOverview();
 }
-function showHumanInfo(key, extra = '') { const H = HUMAN_INFO[key]; const h = HUMAN_INFO;
+function showHumanInfo(key, extra = '') { infoKind = 'other'; const H = HUMAN_INFO[key]; const h = HUMAN_INFO;
   $('#info').innerHTML = `<h2>${key === 'intro' ? 'The Human Maṇḍala — Three Kāyas' : H.t}</h2>${extra}
    ${key === 'intro' ? `<p>${h.intro.p}</p>${ex(h.intro, 'Imagined voice & references ▸')}` : ex(H, 'Explain ▸', true)}
    <label class="kt"><input type="checkbox" id="kayaT" ${humanKayas ? 'checked' : ''}/> Show the three-kāya map (OṂ · ĀḤ · HŪṂ)</label>
@@ -859,9 +862,15 @@ function closeDrawer() { $('#info').classList.remove('open'); $('#drawerBtn').cl
 function toggleDrawer() { if ($('#info').classList.contains('open')) closeDrawer(); else openDrawer(); }
 $('#drawerBtn').onclick = () => toggleDrawer();
 
-function setWindHour(h) { wind.setHour(h, clock.elapsedTime); state.windHour = wind.S.hour; state.windShift = wind.S.shift; state.windDawn = wind.S.dawnSlot; windUI(); }
-function setWindShift(i) { wind.setShift(i, clock.elapsedTime); state.windHour = wind.S.hour; state.windShift = wind.S.shift; state.windDawn = wind.S.dawnSlot; windUI(); }
-function setWindDawn(id) { wind.setDawn(id, clock.elapsedTime); state.windHour = wind.S.hour; state.windShift = wind.S.shift; state.windDawn = wind.S.dawnSlot; windUI(); showWindInfo(); }
+function setWindHour(h) { const prevShift = wind.S.shift; wind.setHour(h, clock.elapsedTime); state.windHour = wind.S.hour; state.windShift = wind.S.shift; state.windDawn = wind.S.dawnSlot; windUI(); if (wind.S.shift !== prevShift) refreshWindExplain(); } // scrubber: Explain panel refreshes only when the shift itself changes
+function setWindShift(i) { wind.setShift(i, clock.elapsedTime); state.windHour = wind.S.hour; state.windShift = wind.S.shift; state.windDawn = wind.S.dawnSlot; windUI(); refreshWindExplain(); }
+function setWindDawn(id) { wind.setDawn(id, clock.elapsedTime); state.windHour = wind.S.hour; state.windShift = wind.S.shift; state.windDawn = wind.S.dawnSlot; windUI(); refreshWindExplain(true); }
+// Explain panel (#info): remember what it shows so wind-shift changes only rewrite it while it shows Wind Map content.
+let infoKind = null, infoLimb = null;
+function refreshWindExplain(force = false) {
+  if (state.mode !== 'wind') return;
+  if (force || infoKind === 'wind') showWindInfo(infoLimb || undefined);
+}
 
 function windUI() {
   const sh = WIND_SHIFTS[wind.S.shift];
@@ -884,6 +893,7 @@ function windUI() {
 }
 
 function showWindInfo(limbKey) {
+  infoKind = 'wind'; infoLimb = limbKey || null;
   const sh = WIND_SHIFTS[wind.S.shift];
   const dawn = DAWN_SLOTS.find((d) => d.id === wind.S.dawnSlot);
   $('#info').innerHTML = `<h2>24-Hour Pranic Wind Map</h2>
@@ -954,6 +964,7 @@ function collapseUI() {
 }
 
 function showCollapseInfo() {
+  infoKind = 'other';
   const s = collapse.S; const M = COLLAPSE_MATH;
   $('#info').innerHTML = `<h2>Collapsing the Wheel of Time</h2>
     <div class="badge" style="display:inline-block;margin:4px 0;padding:3px 8px;border-radius:6px;background:rgba(90,160,255,.15);border:1px solid rgba(120,180,255,.35);color:#9fd0ff;font-size:11px">Sourced: 56¼ central winds / shift · 675 / day · ≈ ${fmtWindow(M.centralSecondsPerHourSourced)} / hour</div>
