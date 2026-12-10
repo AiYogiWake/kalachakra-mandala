@@ -140,8 +140,8 @@ export function createWindMap(K) {
 
   // flowing wind particles along active path
   const W_N = 900; const wind = makePoints(W_N, 1.0, 1, 0.3); root.add(wind);
-  const title = makeLabel('प्राणवायुचक्र', '24-Hour Pranic Wind Map', '#ffd36b', 7, { px: 16, maxDist: 2000, prio: 5 }); title.position.set(0, 12, 40); root.add(title);
-  const badge = makeLabel('', '1,800 breaths × 12 shifts = 21,600 / day', '#9fd0ff', 3.4); badge.position.set(0, 6, 42); root.add(badge);
+  const title = makeLabel('प्राणवायुचक्र', '24-Hour Pranic Wind Map', '#ffd36b', 7, { px: 16, maxDist: 2000, prio: 5, narrowHide: true }); title.position.set(0, 12, 40); root.add(title);
+  const badge = makeLabel('', '1,800 breaths × 12 shifts = 21,600 / day', '#9fd0ff', 3.4, { narrowHide: true }); badge.position.set(0, 6, 42); root.add(badge);
 
   const S = { shift: 0, hour: 4.5, dawnSlot: null, limbs: new Set(['secret', 'hip']), prog: 0 };
   let stepT0 = 0;
