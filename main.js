@@ -8,6 +8,7 @@ import * as D from './data.js';
 import { FORMS, INIT, TILT, rng } from './forms.js';
 import { EXPLAIN, STAGE_EXPLAIN, LEVEL_EXPLAIN, DISK_EXPLAIN, FIELD_EXPLAIN, HUMAN_INFO, TUMMO_STEPS, DIALOGUE, REFS, VOICE_NOTE, DIALOGUE_NOTE, PRACTICE_NOTE, shaktiNote, THOGAL_STEPS, THOGAL_INTRO, WIND_INTRO, WIND_SOURCED, WIND_INTERP_NOTE, WIND_CROSS, COLLAPSE_INTRO, COLLAPSE_SOURCED, COLLAPSE_SYNTHESIS_NOTE, COLLAPSE_CROSS } from './teachings.js';
 import { shaktiChain, threadChain } from './chains.js';
+import { practiceBlock, PRACTICE_FRAME, STAGE_PR, LEVEL_PR, DISK_PR, FIELD_PR, formPractice, BLISS_PR, BINDU_PR, DEITY_PR, SHIFT_PR, shiftTexts, shiftInterp } from './practice.js';
 import { createHuman } from './human.js';
 import { createAscension, ASC_STEPS, ASC_INTRO, ASC_REFS } from './ascension.js';
 import { createWindMap, WIND_SHIFTS, DAWN_SLOTS, DAWN_WINDOW, BREATHS_PER_SHIFT, BREATHS_PER_DAY, hourToLabel, shiftAtHour } from './windmap.js';
@@ -636,7 +637,7 @@ function ex(e, title, open = false) { if (!e) return '';
 
 function stageText() {
   const s = D.STAGES[state.stage];
-  $('#stageText').innerHTML = `<b>${s.title}</b><br>${s.text}<br><span style="color:#8590c0">Bindu intensity ×${D.BINDU_INTENSITY[state.stage].toFixed(2)}</span>${ex(STAGE_EXPLAIN[state.stage], 'Explain this stage ▸')}${state.stage === 8 ? `<div class="note small">${'Phowa is traditionally practised only after transmission and instruction from a qualified teacher. This is a symbolic visualisation, not instruction.'}</div>` : ''}`;
+  $('#stageText').innerHTML = `<b>${s.title}</b><br>${s.text}<br><span style="color:#8590c0">Bindu intensity ×${D.BINDU_INTENSITY[state.stage].toFixed(2)}</span>${practiceBlock(STAGE_PR[state.stage])}${ex(STAGE_EXPLAIN[state.stage], 'Explain this stage ▸')}${state.stage === 8 ? `<div class="note small">${'Phowa is traditionally practised only after transmission and instruction from a qualified teacher. This is a symbolic visualisation, not instruction.'}</div>` : ''}`;
   document.querySelectorAll('.stage').forEach((b) => b.classList.toggle('active', +b.dataset.stage === state.stage && state.stage !== 0));
 }
 const PHOWA_STEP = TUMMO_STEPS.findIndex((x) => x.key === 'phowa');
@@ -669,6 +670,7 @@ function showOverview() {
   <p>Around: eight elemental fields in a closed, non-hierarchical orbit (earth → water → fire → desire → ether → mind → air → light → earth), eight shaktis each — <b>64 luminous bija nodes</b>. Hover a node to preview its form; <b>click</b> it to play its emanation thread — intention → its phase → the field’s story → hand-off into the next field. Each field panel has <b>▶ Play the whole thread</b>.</p>
   <p class="muted">Drag to orbit · scroll to zoom · right-drag to pan · click floor/disk labels, the bindu or the deities for explanations.</p>
   ${guideHTML()}
+  <div class="note small"><b>Practice notes.</b> ${PRACTICE_FRAME}</div>
   <div class="note"><b>About the associations.</b> The palace proportions, the floors, the six elemental disks, the Six Yogas dissolution signs, the five Buddha families, the eight Great-Bliss shaktis and the Aṣṭamātṛkā names follow commonly published descriptions of the Kālacakra system and Śākta tradition. The specific per-shakti bija syllables, Sanskrit descriptive names, ḍākinī / family / planet / nakshatra assignments, the matrika-to-field pairing and the emanation threads are an <b>artistic, interpretive mapping</b> made for this visualization — not quotations from any tantra or commentary.</div>`;
 }
 function showShakti(s) {
@@ -680,7 +682,7 @@ function showShakti(s) {
    <div class="rh">Emanation thread (${ch.length} phases)</div>
    <ol class="phases">${ch.map((p, k) => `<li data-k="${k}"><b>${p.name}</b></li>`).join('')}</ol>
    <button class="btn" id="playBtn">▶ Replay this thread</button><button class="btn" id="thrBtn">▶ Play the whole ${F.name} thread</button>
-   ${ex(shaktiNote(s, F.name), 'About this shakti ▸')}
+   ${practiceBlock(formPractice(s, F), true)}${ex(shaktiNote(s, F.name), 'About this shakti ▸')}
    <div class="rh">Cascade</div>
    <div class="chain">
      <div class="lnk"><i style="color:${GOLD};background:${GOLD}"></i>Syllable <b style="color:${GOLD};font-family:${DEVA}">${s.bija}</b> (${s.iast})</div><div class="arrow">▼ generates</div>
@@ -689,7 +691,6 @@ function showShakti(s) {
      <div class="lnk"><i style="color:${pl.color};background:${pl.color}"></i>Planet ${pl.name} <span style="font-family:${DEVA};color:${GOLD}">${pl.skt}</span></div><div class="arrow">▼ shines in</div>
      <div class="lnk"><i style="color:#cfe0ff;background:#cfe0ff"></i>Nakshatra ${D.NAKSHATRAS[s.star]}</div>
    </div>
-   ${ex(EXPLAIN.cascade)}
    <button class="btn" id="emanBtn">✺ Emanate again</button><button class="btn" id="focusBtn">⌖ Focus on form</button><button class="btn" id="clrBtn">✕ Clear</button>
    <div class="note">Bija, descriptive name, thread and cascade are an interpretive mapping (see About).</div>`;
   $('#bijaBtn').onclick = $('#emanBtn').onclick = () => startCascade(s.idx);
@@ -707,7 +708,7 @@ function selectField(fi) {
    <div class="muted">One of eight equal fields on a closed loop — no field is above another. Paired (interpretively) with the mother <b style="color:${M.color}">${M.name}</b>.</div>
    <button class="btn big" id="threadBtn" style="--c:${F.color}">▶ Play the whole thread</button>
    <div class="list">${list.map((s) => `<div class="item" data-i="${s.idx}"><span>${s.bija}</span>${s.name}<br><small class="muted">${s.formName}</small></div>`).join('')}</div>
-   ${ex(FIELD_EXPLAIN[F.key], `About the ${F.name} field ▸`, true)}${ex(EXPLAIN.fieldsLoop)}`);
+   ${practiceBlock(FIELD_PR[F.key], true)}${ex(FIELD_EXPLAIN[F.key], `About the ${F.name} field ▸`)}`);
   $('#threadBtn').onclick = () => playThread(fi);
   document.querySelectorAll('.list .item').forEach((el) => el.onclick = () => selectShakti(+el.dataset.i));
 }
@@ -864,7 +865,7 @@ function setWindDawn(id) { wind.setDawn(id, clock.elapsedTime); state.windHour =
 
 function windUI() {
   const sh = WIND_SHIFTS[wind.S.shift];
-  const ww = $('#windWarn'); if (ww) ww.textContent = WIND_INTERP_NOTE;
+  const ww = $('#windWarn'); if (ww) ww.innerHTML = `${shiftInterp(sh)}<br><span style="opacity:.75">${WIND_INTERP_NOTE}</span>`;
   const wb = $('#windWarnBanner'); if (wb) wb.textContent = 'INTERPRETIVE — limb clock is a schematic, not a textual timetable';
   $('#windHourLbl').textContent = hourToLabel(wind.S.hour);
   const scrub = Math.round((((wind.S.hour - 0) + 24) % 24) * 10); // 0.1h steps → but scrub is 0..239 for 6min
@@ -878,7 +879,7 @@ function windUI() {
     Region (interpretive): ${dawn ? dawn.title + ' — ' + dawn.entry : sh.region}<br>
     Limbs lit: ${[...wind.S.limbs].join(', ')}<br>
     Cross-link: yoga stage ${sh.yoga} · field <b>${sh.field}</b> · floor <b>${sh.floor}</b>`;
-  $('#windExplainBody').innerHTML = `${ex(WIND_SOURCED, 'What the texts support ▸')}${ex(WIND_INTRO, 'About this map ▸')}${ex(WIND_CROSS, 'Cross-links ▸')}` +
+  $('#windExplainBody').innerHTML = `${practiceBlock(SHIFT_PR[sh.i], false, `Practice for this window · ${SHIFT_PR[sh.i].t} ▸`)}<p class="muted" style="font-size:11px">${shiftTexts(sh)}</p>${ex(WIND_SOURCED, 'Sourced structure of the whole map ▸')}${ex(WIND_INTRO, 'About this map ▸')}${ex(WIND_CROSS, 'Cross-links ▸')}` +
     (dawn ? `<details class="ex"><summary>${dawn.title}</summary><p>${dawn.plain}</p><p class="muted">${dawn.channels} · ${dawn.entry} · ${dawn.element}</p></details>` : '');
 }
 
@@ -892,7 +893,8 @@ function showWindInfo(limbKey) {
     ${limbKey ? `<p class="muted">Limb focus: <b>${limbKey}</b> (interpretive highlight)</p>` : ''}
     <p><b style="color:${sh.color}">${sh.sign}</b> · ${hourToLabel(sh.startH)}–${hourToLabel(sh.endH)} · ${sh.nostril} nostril primary</p>
     ${dawn ? `<p><b>${dawn.title}</b><br>${dawn.plain}</p>` : `<p>${sh.region}</p>`}
-    ${ex(WIND_SOURCED)}${ex(WIND_INTRO)}${ex(WIND_CROSS)}
+    ${practiceBlock(SHIFT_PR[sh.i], true, `Practice for this window · ${SHIFT_PR[sh.i].t} ▸`)}<p class="muted" style="font-size:11px">${shiftTexts(sh)}</p><p class="muted" style="font-size:11px">Interpretive here: ${shiftInterp(sh)}</p>
+    ${ex(WIND_SOURCED, 'Sourced structure of the whole map ▸')}${ex(WIND_INTRO)}${ex(WIND_CROSS)}
     <div class="rh">References</div><ul class="refs">${refsHTML(['berzinArm','berzinInt','wallaceInner','wallace01','hopkins','kilty'])}</ul>`;
 }
 
@@ -970,7 +972,7 @@ function showCollapseInfo() {
   $('#cReset').onclick = () => { collapse.reset(clock.elapsedTime); state.collapseMinute = 0; state.collapseMode = 'sourced'; state.collapseClosed = false; collapseUI(); };
   $('#cFocus').onclick = () => { const [p, tg] = collapse.focus(); flyTo(p, tg); };
   $('#cLinkYoga').onclick = () => { setMode('palace'); setStage(6); }; // Clear Light / bindu intensification stage
-  $('#cLinkBindu').onclick = () => { setMode('palace'); flyTo(new THREE.Vector3(0, D.BINDU_Y + 40, 120), new THREE.Vector3(0, D.BINDU_Y, 0)); openDrawer(); showMisc(`<h2>The bindu</h2>${ex(EXPLAIN.bindu, 'Explain ▸', true)}`); };
+  $('#cLinkBindu').onclick = () => { setMode('palace'); flyTo(new THREE.Vector3(0, D.BINDU_Y + 40, 120), new THREE.Vector3(0, D.BINDU_Y, 0)); openDrawer(); showMisc(`<h2>The bindu</h2>${practiceBlock(BINDU_PR, true)}${ex(EXPLAIN.bindu, 'Explain ▸')}`); };
   const cst = $('#collapseSheetToggle'); if (cst) cst.onclick = () => { const p = $('#collapsePanel'); p.classList.toggle('collapsed'); cst.textContent = p.classList.contains('collapsed') ? '▴ Expand collapse controls' : '▾ Collapse collapse controls'; };
   collapseUI();
 }
@@ -1032,12 +1034,12 @@ function activate(o) { const u = o.userData;
   else if (u.type === 'family') { const f = D.FAMILIES[u.k]; const ps = D.PLANETS.filter((p) => p.fam === u.k).map((p) => p.name).join(', ');
     showMisc(`<h2 style="color:${f.color}">${f.buddha}</h2><p>${f.name} · ${f.dir} · ${f.dakini}</p><p class="muted">Planets in this visualization: ${ps} (interpretive grouping).</p>${ex(EXPLAIN.cascade)}`); }
   else if (u.type === 'planet') { const p = D.PLANETS[u.k]; showMisc(`<h2 style="color:${p.color}">${p.name} <span style="font-family:${DEVA}">${p.skt}</span></h2><p>Grouped with the ${D.FAMILIES[p.fam].name} (interpretive).</p><p class="muted">Kālacakra astronomy counts Rāhu and Kālāgni among the planets.</p>${ex(EXPLAIN.cascade)}`); }
-  else if (u.type === 'bliss') showMisc(`<h2 style="color:${u.color}">${u.name}</h2><p>One of the eight shaktis on the petals of the Great Bliss lotus, surrounding Kālacakra and Viśvamātā.</p>${ex(EXPLAIN.blissShaktis, null, true)}`);
+  else if (u.type === 'bliss') showMisc(`<h2 style="color:${u.color}">${u.name}</h2><p>One of the eight shaktis on the petals of the Great Bliss lotus, surrounding Kālacakra and Viśvamātā.</p>${practiceBlock(BLISS_PR[u.name], true)}${ex(EXPLAIN.blissShaktis)}`);
   else if (u.type === 'star') showMisc(`<h2>★ ${D.NAKSHATRAS[u.k]}</h2><p>One of the 28 lunar mansions (incl. Abhijit).</p>`);
-  else if (u.type === 'level') { const L = D.LEVELS.find((x) => x.key === u.key); showMisc(`<h2 style="color:${L.color}">${L.name} <span style="font-family:${DEVA}">${L.skt}</span></h2><div class="muted">${L.w}×${L.w} hasta</div>${ex(LEVEL_EXPLAIN[L.key], 'Explain ▸', true)}`); }
-  else if (u.type === 'disk') { const Dk = D.DISKS.find((x) => x.key === u.key); showMisc(`<h2 style="color:${Dk.color}">${Dk.name} <span style="font-family:${DEVA}">${Dk.skt}</span></h2>${ex(DISK_EXPLAIN[Dk.key], 'Explain ▸', true)}`); }
-  else if (u.type === 'deities') showMisc(`<h2>Kālacakra & Viśvamātā</h2>${ex(EXPLAIN.deities, 'Explain ▸', true)}${ex(EXPLAIN.blissShaktis)}`);
-  else if (u.type === 'bindu') showMisc(`<h2>The bindu</h2>${ex(EXPLAIN.bindu, 'Explain ▸', true)}`);
+  else if (u.type === 'level') { const L = D.LEVELS.find((x) => x.key === u.key); showMisc(`<h2 style="color:${L.color}">${L.name} <span style="font-family:${DEVA}">${L.skt}</span></h2><div class="muted">${L.w}×${L.w} hasta</div>${practiceBlock(LEVEL_PR[L.key], true)}${ex(LEVEL_EXPLAIN[L.key], 'Explain ▸')}`); }
+  else if (u.type === 'disk') { const Dk = D.DISKS.find((x) => x.key === u.key); showMisc(`<h2 style="color:${Dk.color}">${Dk.name} <span style="font-family:${DEVA}">${Dk.skt}</span></h2>${practiceBlock(DISK_PR[Dk.key], true)}${ex(DISK_EXPLAIN[Dk.key], 'Explain ▸')}`); }
+  else if (u.type === 'deities') showMisc(`<h2>Kālacakra & Viśvamātā</h2>${practiceBlock(DEITY_PR, true)}${ex(EXPLAIN.deities, 'Explain ▸')}${ex(EXPLAIN.blissShaktis)}`);
+  else if (u.type === 'bindu') showMisc(`<h2>The bindu</h2>${practiceBlock(BINDU_PR, true)}${ex(EXPLAIN.bindu, 'Explain ▸')}`);
 }
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); updatePix(); });
 
@@ -1232,7 +1234,7 @@ async function boot() {
   // park palace/human cameras; current mode already 'wind'
   camera.position.copy(wind.home.pos); controls.target.copy(wind.home.target); controls.update(); renderPass.scene = wind.scene; controls.minDistance = 8;
   animate();
-  window.__app = { setAscension, asc, wind, collapse, setWindShift, setWindHour, setWindDawn, setCollapseMinute, setCollapseMode, doCloseGap, now: () => clock.elapsedTime, setThogal, setStage, selectShakti, selectField, setMorph, focusShakti, focusCurrent, flyTo, setMode, setTummo, playThread, goPhase, stopChain, openOverlay, projectShakti: (i) => { const v = shaktiWorld(i, new THREE.Vector3()).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }, getChain: () => chain && { i: chain.i, n: chain.phases.length, playing: chain.playing, form: chain.phases[chain.i].form }, topView: () => $('#topView').click(), resetView: () => $('#resetView').click(), camera, controls, state, routeFromUrl };
+  window.__app = { activate, setAscension, asc, wind, collapse, setWindShift, setWindHour, setWindDawn, setCollapseMinute, setCollapseMode, doCloseGap, now: () => clock.elapsedTime, setThogal, setStage, selectShakti, selectField, setMorph, focusShakti, focusCurrent, flyTo, setMode, setTummo, playThread, goPhase, stopChain, openOverlay, projectShakti: (i) => { const v = shaktiWorld(i, new THREE.Vector3()).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }, getChain: () => chain && { i: chain.i, n: chain.phases.length, playing: chain.playing, form: chain.phases[chain.i].form }, topView: () => $('#topView').click(), resetView: () => $('#resetView').click(), camera, controls, state, routeFromUrl };
   // Deep links: #windmap / #collapse / ?tab=… (path-style /windmap redirects via windmap/index.html or 404.html)
   const routed = routeFromUrl();
   if (routed && routed !== 'wind') setMode(routed);
